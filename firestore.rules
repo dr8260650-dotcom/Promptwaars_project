@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Core identity and type validation helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isOwner(userId) && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list && listVal.size() <= maxItems && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // Entity validation blueprints
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'themePreference', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidString(data.email, 3, 254)
+        && isValidString(data.displayName, 1, 120)
+        && (!('photoURL' in data) || isValidString(data.photoURL, 0, 500))
+        && (!('themePreference' in data) || data.themePreference in ['light', 'dark'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfile(data, userId) {
+      return data.keys().hasAll(['userId', 'fullName', 'skills', 'interests', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'fullName', 'headline', 'university', 'degree',
+          'graduationYear', 'location', 'bio', 'skills', 'interests',
+          'targetRoles', 'careerReadinessScore', 'githubUrl', 'linkedinUrl',
+          'portfolioPublic', 'updatedAt'
+        ])
+        && data.userId == userId
+        && isValidId(data.userId)
+        && isValidString(data.fullName, 1, 120)
+        && (!('headline' in data) || isValidString(data.headline, 0, 160))
+        && (!('university' in data) || isValidString(data.university, 0, 160))
+        && (!('degree' in data) || isValidString(data.degree, 0, 120))
+        && (!('graduationYear' in data) || isValidString(data.graduationYear, 0, 10))
+        && (!('location' in data) || isValidString(data.location, 0, 120))
+        && (!('bio' in data) || isValidString(data.bio, 0, 1500))
+        && isValidStringList(data.skills, 30)
+        && isValidStringList(data.interests, 20)
+        && (!('targetRoles' in data) || isValidStringList(data.targetRoles, 10))
+        && (!('careerReadinessScore' in data) || (data.careerReadinessScore is number && data.careerReadinessScore >= 0 && data.careerReadinessScore <= 100))
+        && (!('githubUrl' in data) || isValidString(data.githubUrl, 0, 300))
+        && (!('linkedinUrl' in data) || isValidString(data.linkedinUrl, 0, 300))
+        && (!('portfolioPublic' in data) || data.portfolioPublic is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicPortfolio(data, userId) {
+      return data.keys().hasAll(['userId', 'fullName', 'isPublic', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'fullName', 'headline', 'university', 'degree',
+          'graduationYear', 'bio', 'skills', 'githubUrl', 'linkedinUrl',
+          'isPublic', 'updatedAt'
+        ])
+        && data.userId == userId
+        && isValidId(data.userId)
+        && isValidString(data.fullName, 1, 120)
+        && (!('headline' in data) || isValidString(data.headline, 0, 160))
+        && (!('university' in data) || isValidString(data.university, 0, 160))
+        && (!('degree' in data) || isValidString(data.degree, 0, 120))
+        && (!('graduationYear' in data) || isValidString(data.graduationYear, 0, 10))
+        && (!('bio' in data) || isValidString(data.bio, 0, 1500))
+        && (!('skills' in data) || isValidStringList(data.skills, 30))
+        && (!('githubUrl' in data) || isValidString(data.githubUrl, 0, 300))
+        && (!('linkedinUrl' in data) || isValidString(data.linkedinUrl, 0, 300))
+        && data.isPublic is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll(['userId', 'title', 'description', 'techStack', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'title', 'description', 'techStack',
+          'githubUrl', 'liveUrl', 'imageUrl', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && isValidString(data.title, 1, 140)
+        && isValidString(data.description, 1, 2000)
+        && isValidStringList(data.techStack, 15)
+        && (!('githubUrl' in data) || isValidString(data.githubUrl, 0, 400))
+        && (!('liveUrl' in data) || isValidString(data.liveUrl, 0, 400))
+        && (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 500))
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoadmap(data) {
+      return data.keys().hasAll(['userId', 'targetRole', 'modules', 'completedModuleIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'targetRole', 'matchScore', 'salaryRange', 'growthOutlook',
+          'summary', 'requiredSkills', 'missingSkills', 'modules', 'completedModuleIds',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && isValidString(data.targetRole, 1, 140)
+        && (!('matchScore' in data) || (data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100))
+        && (!('salaryRange' in data) || isValidString(data.salaryRange, 0, 80))
+        && (!('growthOutlook' in data) || isValidString(data.growthOutlook, 0, 80))
+        && (!('summary' in data) || isValidString(data.summary, 0, 1500))
+        && (!('requiredSkills' in data) || isValidStringList(data.requiredSkills, 25))
+        && (!('missingSkills' in data) || isValidStringList(data.missingSkills, 25))
+        && data.modules is list && data.modules.size() <= 20
+        && (data.modules.size() == 0 || data.modules[0] is map)
+        && isValidStringList(data.completedModuleIds, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedJob(data) {
+      return data.keys().hasAll(['userId', 'jobId', 'title', 'company', 'source', 'savedAt'])
+        && data.keys().hasOnly([
+          'userId', 'jobId', 'title', 'company', 'location', 'type',
+          'stipend', 'source', 'applyUrl', 'skills', 'postedAt',
+          'matchScore', 'matchReasons', 'savedAt'
+        ])
+        && isValidId(data.userId)
+        && isValidString(data.jobId, 1, 128)
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.company, 1, 120)
+        && (!('location' in data) || isValidString(data.location, 0, 120))
+        && (!('type' in data) || isValidString(data.type, 0, 40))
+        && (!('stipend' in data) || isValidString(data.stipend, 0, 80))
+        && isValidString(data.source, 1, 60)
+        && (!('applyUrl' in data) || isValidString(data.applyUrl, 0, 500))
+        && (!('skills' in data) || isValidStringList(data.skills, 15))
+        && (!('postedAt' in data) || isValidString(data.postedAt, 0, 60))
+        && (!('matchScore' in data) || (data.matchScore is number && data.matchScore >= 0 && data.matchScore <= 100))
+        && (!('matchReasons' in data) || isValidStringList(data.matchReasons, 10))
+        && data.savedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll(['userId', 'jobId', 'title', 'company', 'status', 'appliedAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'jobId', 'title', 'company', 'location', 'type',
+          'stipend', 'source', 'applyUrl', 'status', 'notes',
+          'appliedAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && isValidString(data.jobId, 1, 128)
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.company, 1, 120)
+        && (!('location' in data) || isValidString(data.location, 0, 120))
+        && (!('type' in data) || isValidString(data.type, 0, 40))
+        && (!('stipend' in data) || isValidString(data.stipend, 0, 80))
+        && (!('source' in data) || isValidString(data.source, 0, 60))
+        && (!('applyUrl' in data) || isValidString(data.applyUrl, 0, 500))
+        && data.status in ['Applied', 'Interview', 'Offer', 'Rejected']
+        && (!('notes' in data) || isValidString(data.notes, 0, 1000))
+        && data.appliedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['userId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'role', 'content', 'createdAt'])
+        && isValidId(data.userId)
+        && data.role in ['user', 'assistant']
+        && isValidString(data.content, 1, 12000)
+        && data.createdAt is timestamp;
+    }
+
+    // Collection rules
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'themePreference', 'updatedAt']);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'headline', 'university', 'degree', 'graduationYear',
+          'location', 'bio', 'skills', 'interests', 'targetRoles',
+          'careerReadinessScore', 'githubUrl', 'linkedinUrl', 'portfolioPublic', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    match /publicPortfolios/{userId} {
+      allow get: if isValidId(userId) && (
+        (resource != null && resource.data.isPublic == true) ||
+        isOwner(userId)
+      );
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPublicPortfolio(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPublicPortfolio(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'headline', 'university', 'degree', 'graduationYear',
+          'bio', 'skills', 'githubUrl', 'linkedinUrl', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (
+        (resource != null && resource.data.isPublic == true) ||
+        (isSignedIn() && resource != null && resource.data.userId == request.auth.uid)
+      );
+      allow list: if resource.data.isPublic == true
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && isValidProject(incoming())
+        && isVerifiedOwner(incoming().userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isSignedIn()
+        && isValidProject(incoming())
+        && isVerifiedOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'techStack', 'githubUrl', 'liveUrl',
+          'imageUrl', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isVerifiedOwner(existing().userId);
+    }
+
+    match /roadmaps/{roadmapId} {
+      allow get: if isValidId(roadmapId) && isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(roadmapId)
+        && isSignedIn()
+        && isValidRoadmap(incoming())
+        && isVerifiedOwner(incoming().userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roadmapId)
+        && isSignedIn()
+        && isValidRoadmap(incoming())
+        && isVerifiedOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'targetRole', 'matchScore', 'salaryRange', 'growthOutlook',
+          'summary', 'requiredSkills', 'missingSkills', 'modules',
+          'completedModuleIds', 'updatedAt'
+        ]);
+      allow delete: if isValidId(roadmapId) && isVerifiedOwner(existing().userId);
+    }
+
+    match /savedJobs/{savedJobId} {
+      allow get: if isValidId(savedJobId) && isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(savedJobId)
+        && isSignedIn()
+        && isValidSavedJob(incoming())
+        && isVerifiedOwner(incoming().userId)
+        && incoming().savedAt == request.time;
+      allow update: if isValidId(savedJobId)
+        && isSignedIn()
+        && isValidSavedJob(incoming())
+        && isVerifiedOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().jobId == existing().jobId
+        && incoming().savedAt == existing().savedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['matchScore', 'matchReasons']);
+      allow delete: if isValidId(savedJobId) && isVerifiedOwner(existing().userId);
+    }
+
+    match /applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(applicationId)
+        && isSignedIn()
+        && isValidApplication(incoming())
+        && isVerifiedOwner(incoming().userId)
+        && incoming().appliedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(applicationId)
+        && isSignedIn()
+        && isValidApplication(incoming())
+        && isVerifiedOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().jobId == existing().jobId
+        && incoming().appliedAt == existing().appliedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+      allow delete: if isValidId(applicationId) && isVerifiedOwner(existing().userId);
+    }
+
+    match /chatHistory/{messageId} {
+      allow get: if isValidId(messageId) && isSignedIn() && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(messageId)
+        && isSignedIn()
+        && isValidChatMessage(incoming())
+        && isVerifiedOwner(incoming().userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(messageId) && isVerifiedOwner(existing().userId);
+    }
+  }
+}

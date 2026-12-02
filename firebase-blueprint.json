@@ -1,0 +1,469 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account record (PII isolated to owner).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Profile": {
+      "title": "Profile",
+      "description": "Student career profile with skills, education, and readiness score.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "university": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "degree": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "graduationYear": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "skills": {
+          "type": "array",
+          "description": "Bounded up to 30 skills"
+        },
+        "interests": {
+          "type": "array",
+          "description": "Bounded up to 20 interests"
+        },
+        "targetRoles": {
+          "type": "array",
+          "description": "Bounded up to 10 target roles"
+        },
+        "careerReadinessScore": {
+          "type": "number"
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "portfolioPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "fullName", "skills", "interests", "updatedAt"]
+    },
+    "PublicPortfolio": {
+      "title": "PublicPortfolio",
+      "description": "Publicly shareable student showcase summary without PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "headline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "university": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "degree": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "graduationYear": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "skills": {
+          "type": "array"
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "fullName", "isPublic", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Student portfolio project entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "techStack": {
+          "type": "array"
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "liveUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "title", "description", "techStack", "isPublic", "createdAt", "updatedAt"]
+    },
+    "Roadmap": {
+      "title": "Roadmap",
+      "description": "AI-generated personalized career & upskilling roadmap.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetRole": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "matchScore": {
+          "type": "number"
+        },
+        "salaryRange": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "growthOutlook": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "requiredSkills": {
+          "type": "array"
+        },
+        "missingSkills": {
+          "type": "array"
+        },
+        "modules": {
+          "type": "array"
+        },
+        "completedModuleIds": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "targetRole", "modules", "completedModuleIds", "createdAt", "updatedAt"]
+    },
+    "SavedJob": {
+      "title": "SavedJob",
+      "description": "Bookmarked internship or job opportunity.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "stipend": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "applyUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "skills": {
+          "type": "array"
+        },
+        "postedAt": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "matchScore": {
+          "type": "number"
+        },
+        "matchReasons": {
+          "type": "array"
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "jobId", "title", "company", "source", "savedAt"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Job or internship application tracked in Kanban board.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jobId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "stipend": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "applyUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Applied", "Interview", "Offer", "Rejected"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "appliedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "jobId", "title", "company", "status", "appliedAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "AI Career Assistant message persisted per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account records isolated to the owning user."
+    },
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Student career profiles owned by the user."
+    },
+    "/publicPortfolios/{userId}": {
+      "schema": { "$ref": "#/entities/PublicPortfolio" },
+      "description": "Non-PII public portfolio summaries readable when isPublic is true."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Student portfolio projects; public projects are readable by anyone, writes strictly restricted to owner."
+    },
+    "/roadmaps/{roadmapId}": {
+      "schema": { "$ref": "#/entities/Roadmap" },
+      "description": "Personalized learning roadmaps owned by the student."
+    },
+    "/savedJobs/{savedJobId}": {
+      "schema": { "$ref": "#/entities/SavedJob" },
+      "description": "Saved jobs and internships owned by the student."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Kanban job applications owned by the student."
+    },
+    "/chatHistory/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "AI Career Assistant chat messages owned by the student."
+    }
+  }
+}

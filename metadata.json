@@ -1,0 +1,6 @@
+{
+  "name": "AI Career OS",
+  "description": "An AI-powered career operating system that helps students discover career paths, learn and upskill, showcase projects, and find internships and jobs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
